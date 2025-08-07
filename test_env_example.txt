@@ -1,0 +1,23 @@
+# 請將此檔案重命名為 .env 並填入您的真實 API 金鑰
+
+# OpenAI API 設定
+OPENAI_API_KEY=sk-您的真實OpenAI金鑰
+
+# AWS S3 設定 (可選)
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_REGION=ap-southeast-1
+S3_BUCKET_NAME=
+
+# 應用程式設定
+DEBUG=True
+HOST=0.0.0.0
+PORT=8000
+
+# SadTalker 模型路徑
+SADTALKER_CHECKPOINTS_DIR=./checkpoints
+AVATAR_IMAGE_PATH=./assets/avatar.jpg
+
+# 檔案儲存設定
+TEMP_DIR=./temp
+OUTPUT_DIR=./output 

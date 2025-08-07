@@ -1,0 +1,50 @@
+# Python 虛擬環境
+venv_310/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# 敏感資訊
+.env
+
+# 暫存檔案
+temp/
+*.wav
+*.mp4
+*.tmp
+
+# IDE 相關
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系統檔案
+.DS_Store
+Thumbs.db
+
+# 日誌檔案
+*.log
+
+# 模型檔案 (太大，建議別途下載)
+checkpoints/*.pth.tar
+checkpoints/*.safetensors
+checkpoints/*.pt
+checkpoints/*.bin
+
+# 輸出目錄
+output/
+public/videos/
+
+# Node modules (如果有前端依賴)
+node_modules/
+
+# Jupyter Notebook
+.ipynb_checkpoints 

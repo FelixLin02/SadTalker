@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LINE LIFF AI Avatar</title>
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            background: #f0f0f0;
+        }
+
+        .avatar-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .avatar-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .status-text {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+            min-height: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .status-text.processing {
+            color: #667eea;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .input-container {
+            margin-bottom: 20px;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff30;
+            border-top: 2px solid #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-message {
+            background: #ffe6e6;
+            color: #d8000c;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .idle-video {
+            display: block;
+        }
+
+        .response-video {
+            display: none;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>小愛健康助理</h1>
+        <p class="subtitle">您的專屬健康陪伴虛擬人</p>
+
+        <div class="avatar-container">
+            <!-- 閒置狀態顯示靜態圖片 -->
+            <img src="/public/avatar.jpg" alt="Virtual Avatar" class="avatar-video idle-video">
+
+            <!-- 回覆影片 -->
+            <video class="avatar-video response-video" controls>
+                <source src="" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="status-text" id="statusText">
+            嗨！我是小愛，有什麼健康問題或心情想要分享嗎？
+        </div>
+
+        <div class="input-container">
+            <input type="text" class="message-input" id="messageInput" placeholder="輸入您的訊息..." maxlength="200">
+        </div>
+
+        <button class="send-button" id="sendButton">
+            發送訊息
+        </button>
+
+        <div class="error-message" id="errorMessage"></div>
+    </div>
+
+    <script>
+        class LIFFAvatarApp {
+            constructor() {
+                this.apiUrl = 'http://localhost:8000';  // 本地開發 API 網址
+                this.isProcessing = false;
+                this.initializeElements();
+                this.initializeLIFF();
+                this.bindEvents();
+            }
+
+            initializeElements() {
+                this.messageInput = document.getElementById('messageInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.statusText = document.getElementById('statusText');
+                this.errorMessage = document.getElementById('errorMessage');
+                this.idleVideo = document.querySelector('.idle-video');
+                this.responseVideo = document.querySelector('.response-video');
+            }
+
+            async initializeLIFF() {
+                // 跳過 LIFF 初始化用於本地測試
+                try {
+                    console.log('本地測試模式，跳過 LIFF 初始化');
+                    // 在生產環境中，請取消註解並設定正確的 LIFF ID
+                    // await liff.init({ liffId: 'YOUR_LIFF_ID' });
+                    // if (!liff.isLoggedIn()) {
+                    //     liff.login();
+                    // }
+                } catch (error) {
+                    console.log('LIFF 初始化跳過:', error);
+                }
+            }
+
+            bindEvents() {
+                this.sendButton.addEventListener('click', () => this.sendMessage());
+
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+
+                this.messageInput.addEventListener('input', () => {
+                    this.hideError();
+                });
+
+                // 監聽回覆影片播放結束
+                this.responseVideo.addEventListener('ended', () => {
+                    this.showIdleVideo();
+                });
+            }
+
+            async sendMessage() {
+                const message = this.messageInput.value.trim();
+
+                if (!message) {
+                    this.showError('請輸入訊息');
+                    return;
+                }
+
+                if (this.isProcessing) {
+                    return;
+                }
+
+                console.log('開始處理訊息:', message);
+                this.startProcessing();
+
+                try {
+                    console.log('呼叫 API...');
+                    const response = await this.callAPI(message);
+                    console.log('API 回應:', response);
+
+                    if (response.success) {
+                        console.log('開始播放影片:', response.video_url);
+                        await this.playResponseVideo(response.video_url);
+                    } else {
+                        console.error('API 處理失敗:', response.error);
+                        this.showError(response.error || '處理失敗，請重試');
+                    }
+                } catch (error) {
+                    console.error('API 調用失敗:', error);
+                    this.showError(`錯誤: ${error.message}`);
+                } finally {
+                    this.endProcessing();
+                }
+            }
+
+            async callAPI(message) {
+                const response = await fetch(`${this.apiUrl}/generate_video`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        user_id: 'test_user_001'  // 測試用戶 ID
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                return await response.json();
+            }
+
+            startProcessing() {
+                this.isProcessing = true;
+                this.messageInput.disabled = true;
+                this.sendButton.disabled = true;
+                this.sendButton.innerHTML = '<div class="loading-spinner"></div>處理中...';
+                this.statusText.textContent = '正在思考中...';
+                this.statusText.classList.add('processing');
+                this.hideError();
+            }
+
+            endProcessing() {
+                this.isProcessing = false;
+                this.messageInput.disabled = false;
+                this.sendButton.disabled = false;
+                this.sendButton.innerHTML = '發送訊息';
+                this.statusText.classList.remove('processing');
+                this.messageInput.value = '';
+                this.messageInput.focus();
+            }
+
+            async playResponseVideo(videoUrl) {
+                try {
+                    this.statusText.textContent = '正在載入回覆...';
+
+                    // 隱藏閒置影片，顯示回覆影片
+                    this.idleVideo.style.display = 'none';
+                    this.responseVideo.style.display = 'block';
+
+                    // 設定影片源並播放
+                    this.responseVideo.src = videoUrl;
+                    await this.responseVideo.play();
+
+                    this.statusText.textContent = '小愛正在回覆您...';
+
+                } catch (error) {
+                    console.error('影片播放失敗:', error);
+                    this.showError('影片載入失敗');
+                    this.showIdleVideo();
+                }
+            }
+
+            showIdleVideo() {
+                this.responseVideo.style.display = 'none';
+                this.idleVideo.style.display = 'block';
+                this.statusText.textContent = '還有其他問題嗎？';
+            }
+
+            showError(message) {
+                this.errorMessage.textContent = message;
+                this.errorMessage.style.display = 'block';
+            }
+
+            hideError() {
+                this.errorMessage.style.display = 'none';
+            }
+        }
+
+        // 當頁面載入完成時初始化應用
+        document.addEventListener('DOMContentLoaded', () => {
+            new LIFFAvatarApp();
+        });
+    </script>
+</body>
+
+</html>
